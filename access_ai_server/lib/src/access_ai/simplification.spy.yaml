@@ -1,0 +1,18 @@
+### A simplified document/text record stored in PostgreSQL for AccessAI.
+class: Simplification
+table: simplification
+fields:
+  ### The original complex input text.
+  originalText: String
+  ### Plain-language summary generated for accessibility.
+  simplifiedSummary: String
+  ### Numbered action steps extracted from the text.
+  actionSteps: String
+  ### Target language (e.g. English, Hindi, Hinglish, Spanish).
+  language: String
+  ### Document category (Civic, Medical, Legal, Education, General).
+  category: String
+  ### Reading level (Simple, Ultra-Simple).
+  readingLevel: String
+  ### Timestamp when the simplification was created.
+  createdAt: DateTime

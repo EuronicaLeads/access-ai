@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AccessAI — Plain-Language Document & Action Simplifier</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --surface: #111827;
+      --card: #1e293b;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #818cf8;
+      --success: #34d399;
+      --danger: #f87171;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at top right, #1e1b4b 0%, var(--bg) 55%);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.6;
+      padding: 24px 16px 48px;
+    }
+    .container { max-width: 1040px; margin: 0 auto; }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 24px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .logo {
+      width: 42px; height: 42px; border-radius: 12px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      display: grid; place-items: center; font-weight: 800; color: #0b1120; font-size: 20px;
+    }
+    h1 { font-size: 1.5rem; font-weight: 700; }
+    .subtitle { color: var(--muted); font-size: 0.9rem; }
+    .badge {
+      background: rgba(56, 189, 248, 0.14);
+      color: var(--accent);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      padding: 6px 12px; border-radius: 999px; font-size: 0.8rem; font-weight: 600;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 20px;
+    }
+    @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
+    .panel {
+      background: rgba(17, 24, 39, 0.9);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.3);
+    }
+    .panel h2 { font-size: 1.1rem; margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
+    .presets { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    .chip {
+      background: var(--card); color: var(--text); border: 1px solid var(--border);
+      padding: 6px 12px; border-radius: 999px; font-size: 0.8rem; cursor: pointer;
+      transition: border-color 0.2s, transform 0.1s;
+    }
+    .chip:hover { border-color: var(--accent); transform: translateY(-1px); }
+    textarea {
+      width: 100%; min-height: 150px; background: #0f172a; color: var(--text);
+      border: 1px solid var(--border); border-radius: 12px; padding: 12px;
+      font-family: inherit; font-size: 0.95rem; resize: vertical;
+    }
+    textarea:focus, select:focus { outline: 2px solid var(--accent); border-color: transparent; }
+    .controls {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 12px 0 16px;
+    }
+    @media (max-width: 560px) { .controls { grid-template-columns: 1fr; } }
+    label { display: block; font-size: 0.78rem; color: var(--muted); margin-bottom: 4px; }
+    select {
+      width: 100%; background: #0f172a; color: var(--text);
+      border: 1px solid var(--border); border-radius: 10px; padding: 9px 10px; font-size: 0.9rem;
+    }
+    .btn-row { display: flex; gap: 10px; flex-wrap: wrap; }
+    .btn {
+      border: none; border-radius: 10px; padding: 11px 18px; font-weight: 600;
+      font-size: 0.95rem; cursor: pointer; display: inline-flex; align-items: center; gap: 8px;
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #0b1120; flex: 1; justify-content: center;
+    }
+    .btn-secondary {
+      background: var(--card); color: var(--text); border: 1px solid var(--border);
+    }
+    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+    .result-box {
+      margin-top: 18px; background: #0f172a; border: 1px solid var(--border);
+      border-radius: 12px; padding: 16px; display: none;
+    }
+    .result-box.visible { display: block; }
+    .result-section { margin-bottom: 14px; }
+    .result-section:last-child { margin-bottom: 0; }
+    .result-title {
+      font-size: 0.82rem; text-transform: uppercase; letter-spacing: 0.05em;
+      color: var(--accent); font-weight: 700; margin-bottom: 6px;
+    }
+    .steps-list { list-style: none; display: flex; flex-direction: column; gap: 6px; }
+    .steps-list li {
+      background: var(--card); padding: 8px 12px; border-radius: 8px;
+      border-left: 3px solid var(--success); font-size: 0.92rem;
+    }
+    .history-list { display: flex; flex-direction: column; gap: 10px; max-height: 520px; overflow-y: auto; }
+    .history-item {
+      background: #0f172a; border: 1px solid var(--border); border-radius: 12px;
+      padding: 12px; cursor: pointer; transition: border-color 0.2s;
+    }
+    .history-item:hover { border-color: var(--accent); }
+    .history-meta {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 0.75rem; color: var(--muted); margin-bottom: 6px;
+    }
+    .history-summary { font-size: 0.88rem; color: var(--text); }
+    .del-btn {
+      background: transparent; border: none; color: var(--danger);
+      cursor: pointer; font-size: 0.8rem; padding: 2px 6px;
+    }
+    .empty { color: var(--muted); font-size: 0.9rem; text-align: center; padding: 24px 0; }
+    .status { font-size: 0.85rem; color: var(--muted); margin-top: 8px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <div class="logo">A</div>
+        <div>
+          <h1>AccessAI</h1>
+          <div class="subtitle">AI For All — Plain-Language Document &amp; Action Simplifier</div>
+        </div>
+      </div>
+      <div class="badge">Powered by Serverpod + PostgreSQL + Cache</div>
+    </header>
+
+    <div class="grid">
+      <section class="panel">
+        <h2>Simplify Any Complex Text</h2>
+        <div class="presets">
+          <button class="chip" type="button" onclick="loadPreset('civic')">Civic Notice</button>
+          <button class="chip" type="button" onclick="loadPreset('medical')">Medical Discharge</button>
+          <button class="chip" type="button" onclick="loadPreset('legal')">Rental Clause</button>
+        </div>
+
+        <textarea id="inputText" placeholder="Paste any complex government notice, medical instruction, legal clause, or study material here..."></textarea>
+
+        <div class="controls">
+          <div>
+            <label for="language">Language</label>
+            <select id="language">
+              <option value="English">English</option>
+              <option value="Hinglish">Hinglish</option>
+              <option value="Hindi">Hindi</option>
+              <option value="Spanish">Spanish</option>
+            </select>
+          </div>
+          <div>
+            <label for="category">Category</label>
+            <select id="category">
+              <option value="Civic">Government / Civic</option>
+              <option value="Medical">Medical</option>
+              <option value="Legal">Legal</option>
+              <option value="Education">Education</option>
+              <option value="General">General</option>
+            </select>
+          </div>
+          <div>
+            <label for="readingLevel">Reading Level</label>
+            <select id="readingLevel">
+              <option value="Simple">Simple</option>
+              <option value="Ultra-Simple">Ultra-Simple</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="btn-row">
+          <button class="btn btn-primary" id="simplifyBtn" onclick="simplifyText()">Simplify &amp; Extract Actions</button>
+          <button class="btn btn-secondary" type="button" onclick="speakResult()">Read Aloud</button>
+        </div>
+        <div class="status" id="statusMsg"></div>
+
+        <div class="result-box" id="resultBox">
+          <div class="result-section">
+            <div class="result-title">Plain-Language Summary</div>
+            <p id="summaryOut"></p>
+          </div>
+          <div class="result-section">
+            <div class="result-title">Action Checklist</div>
+            <ul class="steps-list" id="stepsOut"></ul>
+          </div>
+        </div>
+      </section>
+
+      <aside class="panel">
+        <h2>Saved History (PostgreSQL)</h2>
+        <div class="history-list" id="historyList">
+          <div class="empty">Loading history...</div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <script>
+    const PRESETS = {
+      civic: "Pursuant to the scholarship renewal guidelines, all applicants must submit their income certificate and bank passbook copy prior to 16th December 2026. Applications submitted subsequent to the deadline will not be considered for remuneration of Rs. 15000.",
+      medical: "Patient must take Amoxicillin 500mg twice daily for 7 days after meals. Avoid strenuous activity prior to follow-up visit on 22nd December at 10:30 AM. Contact emergency care if fever exceeds 102 F.",
+      legal: "The tenant hereinafter referred to as the lessee shall pay a mandatory security deposit of Rs. 25000 prior to possession. Notwithstanding anything aforementioned, either party must give 30 days notice before terminating this agreement."
+    };
+
+    function loadPreset(key) {
+      document.getElementById('inputText').value = PRESETS[key];
+      document.getElementById('category').value = key === 'civic' ? 'Civic' : key === 'medical' ? 'Medical' : 'Legal';
+    }
+
+    async function simplifyText() {
+      const text = document.getElementById('inputText').value.trim();
+      const language = document.getElementById('language').value;
+      const category = document.getElementById('category').value;
+      const readingLevel = document.getElementById('readingLevel').value;
+      const btn = document.getElementById('simplifyBtn');
+      const status = document.getElementById('statusMsg');
+
+      if (!text) {
+        status.textContent = 'Please enter or select some text first.';
+        return;
+      }
+
+      btn.disabled = true;
+      status.textContent = 'Simplifying via Serverpod...';
+      try {
+        const res = await fetch('/api/simplify', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ text, language, category, readingLevel })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Failed to simplify');
+        renderResult(data);
+        status.textContent = 'Saved to PostgreSQL & cached!';
+        loadHistory();
+      } catch (err) {
+        status.textContent = 'Error: ' + err.message;
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    function renderResult(item) {
+      document.getElementById('summaryOut').textContent = item.simplifiedSummary;
+      const ul = document.getElementById('stepsOut');
+      ul.innerHTML = '';
+      (item.actionSteps || '').split('\n').filter(Boolean).forEach(step => {
+        const li = document.createElement('li');
+        li.textContent = step;
+        ul.appendChild(li);
+      });
+      document.getElementById('resultBox').classList.add('visible');
+    }
+
+    function speakResult() {
+      const summary = document.getElementById('summaryOut').textContent;
+      if (!summary) return;
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(summary);
+        window.speechSynthesis.speak(utter);
+      }
+    }
+
+    async function loadHistory() {
+      const list = document.getElementById('historyList');
+      try {
+        const res = await fetch('/api/history');
+        const items = await res.json();
+        if (!items.length) {
+          list.innerHTML = '<div class="empty">No simplifications yet. Try a preset!</div>';
+          return;
+        }
+        list.innerHTML = '';
+        items.forEach(item => {
+          const div = document.createElement('div');
+          div.className = 'history-item';
+          div.onclick = () => renderResult(item);
+          div.innerHTML = `
+            <div class="history-meta">
+              <span>${escapeHtml(item.category)} • ${escapeHtml(item.language)} • ${escapeHtml(item.readingLevel)}</span>
+              <button class="del-btn" onclick="event.stopPropagation(); deleteItem(${item.id})">Delete</button>
+            </div>
+            <div class="history-summary">${escapeHtml(item.simplifiedSummary)}</div>
+          `;
+          list.appendChild(div);
+        });
+      } catch (err) {
+        list.innerHTML = '<div class="empty">Could not load history.</div>';
+      }
+    }
+
+    async function deleteItem(id) {
+      await fetch('/api/delete', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id })
+      });
+      loadHistory();
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, s => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[s]));
+    }
+
+    loadHistory();
+  </script>
+</body>
+</html>
