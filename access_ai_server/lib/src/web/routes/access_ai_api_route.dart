@@ -1,16 +1,14 @@
+import 'dart:async';
 import 'dart:convert';
 import 'package:access_ai_server/src/access_ai/access_ai_endpoint.dart';
 import 'package:serverpod/serverpod.dart';
 
-class _JsonResponseWidget extends JsonWidget {
-  _JsonResponseWidget(Object data) : super(object: data);
-}
-
-class SimplifyApiRoute extends WidgetRoute {
+class SimplifyApiRoute extends Route {
+  SimplifyApiRoute() : super(methods: {Method.post});
   final _endpoint = AccessAiEndpoint();
 
   @override
-  Future<WebWidget> build(Session session, Request request) async {
+  FutureOr<Result> handleCall(Session session, Request request) async {
     try {
       final bodyStr = await request.readAsString();
       final body = bodyStr.trim().isEmpty
@@ -30,28 +28,44 @@ class SimplifyApiRoute extends WidgetRoute {
         readingLevel,
       );
 
-      return _JsonResponseWidget(result.toJson());
+      return Response.ok(
+        body: Body.fromString(
+          jsonEncode(result.toJson()),
+          mimeType: MimeType.json,
+        ),
+      );
     } catch (e) {
-      return _JsonResponseWidget({'error': e.toString()});
+      return Response.badRequest(
+        body: Body.fromString(
+          jsonEncode({'error': e.toString()}),
+          mimeType: MimeType.json,
+        ),
+      );
     }
   }
 }
 
-class HistoryApiRoute extends WidgetRoute {
+class HistoryApiRoute extends Route {
   final _endpoint = AccessAiEndpoint();
 
   @override
-  Future<WebWidget> build(Session session, Request request) async {
+  FutureOr<Result> handleCall(Session session, Request request) async {
     final items = await _endpoint.getHistory(session, limit: 20);
-    return _JsonResponseWidget(items.map((e) => e.toJson()).toList());
+    return Response.ok(
+      body: Body.fromString(
+        jsonEncode(items.map((e) => e.toJson()).toList()),
+        mimeType: MimeType.json,
+      ),
+    );
   }
 }
 
-class DeleteApiRoute extends WidgetRoute {
+class DeleteApiRoute extends Route {
+  DeleteApiRoute() : super(methods: {Method.post});
   final _endpoint = AccessAiEndpoint();
 
   @override
-  Future<WebWidget> build(Session session, Request request) async {
+  FutureOr<Result> handleCall(Session session, Request request) async {
     try {
       final bodyStr = await request.readAsString();
       final body = bodyStr.trim().isEmpty
@@ -59,12 +73,27 @@ class DeleteApiRoute extends WidgetRoute {
           : jsonDecode(bodyStr) as Map<String, dynamic>;
       final id = int.tryParse((body['id'] ?? '').toString());
       if (id == null) {
-        return _JsonResponseWidget({'deleted': false, 'error': 'Invalid id'});
+        return Response.badRequest(
+          body: Body.fromString(
+            jsonEncode({'deleted': false, 'error': 'Invalid id'}),
+            mimeType: MimeType.json,
+          ),
+        );
       }
       final deleted = await _endpoint.deleteHistory(session, id);
-      return _JsonResponseWidget({'deleted': deleted});
+      return Response.ok(
+        body: Body.fromString(
+          jsonEncode({'deleted': deleted}),
+          mimeType: MimeType.json,
+        ),
+      );
     } catch (e) {
-      return _JsonResponseWidget({'deleted': false, 'error': e.toString()});
+      return Response.badRequest(
+        body: Body.fromString(
+          jsonEncode({'deleted': false, 'error': e.toString()}),
+          mimeType: MimeType.json,
+        ),
+      );
     }
   }
 }
